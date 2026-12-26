@@ -2,7 +2,9 @@
 /**
  * Plugin Name:       PriceOnce
  * Description:       Type a price once in a JSON store and render it everywhere with shortcodes — with a checked-date stamp and per-unit figures (per-ounce, per-serving, per-month) computed at render time, so published numbers never go stale.
- * Version:           0.1.0
+ * Version:           0.1.1
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
  * Author:            Sahinul Islam Laskar
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -55,7 +57,7 @@ function po_store() {
 }
 
 function po_product($id) {
-    if ($id === '') return null;
+    if (!is_string($id) || $id === '') return null;
     $store = po_store();
     if (empty($store[$id]) || !is_array($store[$id])) return null;
     $p = $store[$id];
@@ -67,7 +69,10 @@ function po_currency_symbol($code) {
     $map = array('USD' => '$', 'INR' => '₹', 'EUR' => '€', 'GBP' => '£',
                  'AUD' => 'A$', 'CAD' => 'C$', 'JPY' => '¥');
     $code = strtoupper((string) $code);
-    return isset($map[$code]) ? $map[$code] : ($code !== '' ? $code . ' ' : '$');
+    if (isset($map[$code])) return $map[$code];
+    // Unknown code: only a plain 3-letter ISO-style code may render;
+    // anything else from the store file is dropped, never output raw.
+    return preg_match('/^[A-Z]{3}$/', $code) ? $code . ' ' : '$';
 }
 
 function po_money($x, $currency) {
